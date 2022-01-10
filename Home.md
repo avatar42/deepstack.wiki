@@ -4,7 +4,7 @@ Note I have moved the training data and sample model to [its own repo](https://g
 
 
 # Utils
-## fullTest
+## [fullTest](https://github.com/avatar42/deepstack/wiki/fullTest)
 A quick Python 2.7 test to make sure your setup is working. Including the 4 custom models in the [DeepStack documentation](https://docs.deepstack.cc/custom-models-samples/index.html). ***Note their online documentation has a lot of errors in it.***
 ## startDeepStack.sh
 shell script for starting DeepStack with params needed for running tests.
