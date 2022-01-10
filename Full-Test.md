@@ -1,24 +1,25 @@
+Does a quick test of almost all of the available API calls your DeepStack setup has to make sure it is working as expected.
+
+## Running
 Edit vars at top of [config.py](https://github.com/avatar42/deepstack/blob/main/config.py) for the server info and in [fullTest.py](https://github.com/avatar42/deepstack/blob/main/fullTest.py) for the tests you want to run. (See below) Then run with
 
 **python fullTest.py**
 
-It will exit with a message if/when an issue is found (if failOnError = "Y")
+It will exit with a message if/when an issue is found [(if failOnError = "Y")](https://github.com/avatar42/deepstack/blob/main/config.py)
 
-## in fullTest.py you can turn off some test if wanted
-```
 # Test control flags. Set to N to skip test.
-# # Run face tests
+## Run face tests
 doFace = "Y"
-# # Run scene detection tests
+## Run scene detection tests
 doScene = "Y"
-# # Run object detection tests
+## Run object detection tests
 doObj = "Y"
-# # Run backup tests
+## Run backup tests
 doBackup = "Y"
-# # Run all pics in the config.imgPath thru enabled (see custom models) object detection tests and compare with a base run.
+## Run all pics in the [config.imgPath](https://github.com/avatar42/deepstack/blob/main/config.py) thru enabled (see custom models) object detection tests and compare with a base run.
 doExt = "Y"
-```
-# If you run all the tests (with debugPrintOn = "N") you will see output like this
+
+# If you run all the tests [(with debugPrintOn = "N")](https://github.com/avatar42/deepstack/blob/main/config.py) you will see output like this
 
 ```
 .
