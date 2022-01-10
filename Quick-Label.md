@@ -1,0 +1,45 @@
+# quickLabel instructions
+This should speed up labeling objects in pics quite a bit. And allow you to to train your custom model with only the objects from other custom models you care about and name them how you wish. In most cases you should be able to just change the object name for any that are wrong. Pics and tag files are moved to folder named labeled for review. If no objects were found they are moved to a folder named unlabeled for manual processing. If a pic already exists in **trainPath** then it is ignored.
+
+## Steps
+1. Add new pics to the folder **newPicPath** is pointed at.
+
+1. Copy classes.txt in **trainPath** to **labeled**
+
+1. Edit the classes.txt in **labeled** as needed to have all the object names the model should be trained with. 
+***Note quickLabel will add any names returned not already in classes.txt. If adding to existing model you need to keep the order and placement at top of any objects in classes.txt before editing or you will invalidate previously done mapping files.***
+
+1. Run **python quickLabel.py**
+
+1. If not already done, clone [labelImg](https://github.com/tzutalin/labelImg) to ..\labelImg.
+
+1. Run [labelImg](https://github.com/tzutalin/labelImg) 
+
+1. Set Change Save Folder to **labeled**
+
+1. Open **labeled** folder
+
+1. Check each labeled object in each image to verify and adjust labels as needed. (Should mainly be removing dups and changing label names on some discovered objects.
+
+1. Open **unlabeled** folder (assuming there are files in there)
+
+1. Add labeled objects in each image as needed. Remove images if does not contain any training objects
+
+1. Run **python chkClasses.py** to see how many examples each class has to train with. 
+
+1. Run **python chkClasses.py X** where X is the minimum number of required matches. As in  **python chkClasses.py 2** would only keep classes and move training files if there are at least 2 training examples. Mapping class numbers updated in mapping files before being moved. Run **python chkClasses.py -h** for more details. ***Note assumes all the classes in trainPath\classes.txt are used so map files in trainPath do not need to be remapped.***
+
+
+## Train local
+Run **testTorch.bat** to confirm setup is ready
+
+You are now ready to run training with **runTrain.bat**
+
+For other training options see [DeepStack training](https://securitycam101.rmrr42.com/2021/12/deepstack-training.html)
+
+## Test
+Once done it is a good idea to run [fullTest.py](https://github.com/avatar42/deepstack/blob/main/fullTest.py) to see how well the model works. You can use the pics and mapping files in the **debugPath** folder to quickly add found objects you missed and adjust mappings for objects in training images that were not found in testing. 
+
+For the not found objects look for the files names [training image name].expected.jpg. ***Note zooming in when viewing the file with [labelImg](https://github.com/tzutalin/labelImg) can help with adjusting the maps***
+
+Since "extra" objects might be dups, all found object images are saved along with and updated mapping file.

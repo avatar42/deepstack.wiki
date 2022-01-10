@@ -62,7 +62,7 @@ DeepStack: Version 2021.09.01 with these APIs enabled
 
 # My file structure
 Is a top level folder (DeepStackWS in my case) with the repos underneath. So it would look something like this
-
+![My file structure](Screenshot 2022-01-10 161706.png)
 
 # Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
