@@ -1,5 +1,5 @@
 # DeepStack config 
-Adjust option and test to run as needed.
+Adjust options and tests to run as needed.
 ## Run DeepStack with Docker pulling new image if needed.
 ### Linux
 **docker run -e VISION-FACE=True -e VISION-DETECTION=True -e VISION-SCENE=True -v localstorage:/datastore -e MODE=Medium -v /deepstack/mymodels:/modelstore/detection -v /deepstack/myfaces:/DeepStack/Faces --name DSfaces -p 82:5000 deepquestai/deepstack**
@@ -23,9 +23,10 @@ Option       | Means
 
 ## Windows local
 **deepstack --VISION-FACE True --VISION-DETECTION True --VISION-SCENE True --MODE Medium --MODELSTORE-DETECTION "c:/DeepStack/MyModels" -PORT 82**
+
 get install from [here](https://docs.deepstack.cc/index.html#installation-guide-for-cpu-version) and put all the custom models in c:\DeepStack\MyModels
 
-## Last tested on setup
+# Last tested on setup
 
 DeepStack: Version 2021.09.01
 
@@ -60,7 +61,7 @@ v1/vision/custom/openlogo
 ## For further help/info [see this debug guide](https://securitycam101.rmrr42.com/2021/10/quick-blue-iris-with-deepstack-debug.html)
 
 
-# Configuration options for DeepStack utils in config.py
+# Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
 
 ```
@@ -74,14 +75,14 @@ imgPath = "test.imgs/"
 debugPath = "debug.pics/"
 ## path to labeled training pics.
 trainPath = "../RMRR.model/train/"
-## unlabeled / new file folder
+## unlabeled / new files to label and add folder
 newPicPath = "new/"
 ## Name of trained set model. Usually the same as the name of the pt file.
-## RMRR is mine from the data in the checked in trainData folder. If you train your own replace the train folder in trainData with your own. 
+## RMRR is mine from the data in the checked in the RMRR.model train folder. 
 trainedName = "RMRR" 
 ## folder where images with found objects and their mapping files are put by quickLabel and read by chkClasses
 labeled = "labeled/"
-## folder where images with not found objects are put by quickLabel and read by chkClasses
+## folder where images with no found objects are put by quickLabel and read by chkClasses
 unlabeled = "unlabeled/"
 
 ## Output debug info Y,N
