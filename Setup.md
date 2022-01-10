@@ -1,4 +1,4 @@
-# DeepStack config 
+# [DeepStack](https://deepstack.cc/) config 
 Adjust options and tests to run as needed.
 ## Run DeepStack with Docker pulling new image if needed.
 ### Linux
@@ -24,19 +24,19 @@ Option       | Means
 ## Windows local
 **deepstack --VISION-FACE True --VISION-DETECTION True --VISION-SCENE True --MODE Medium --MODELSTORE-DETECTION "c:/DeepStack/MyModels" -PORT 82**
 
-get install from [here](https://docs.deepstack.cc/index.html#installation-guide-for-cpu-version) and put all the custom models in c:\DeepStack\MyModels
+Get install from [here](https://docs.deepstack.cc/index.html#installation-guide-for-cpu-version) and put all the custom models in c:\DeepStack\MyModels
 
 # Last tested on setup
 
-DeepStack: Version 2021.09.01
+DeepStack: Version 2021.09.01 with these APIs enabled
 
-v1/vision/custom/actionnetv2
+/v1/vision/custom/actionnetv2
 
-v1/vision/custom/dark
+/v1/vision/custom/dark
  
-v1/vision/custom/licence-plate
+/v1/vision/custom/licence-plate
 
-v1/vision/custom/openlogo
+/v1/vision/custom/openlogo
 
 /v1/vision/face
 
@@ -64,42 +64,46 @@ v1/vision/custom/openlogo
 # Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
 
-```
 ## Base URL of your DeepStack server
 dsUrl = "http://localhost:82/"
-## DeepStack started with -e MODE=Medium or -e MODE=High
+## Mode DeepStack started with -e MODE=Medium or -e MODE=High
 mode = "Medium" 
 ## Where images to test with are located
 imgPath = "test.imgs/"
 ## Where to save debug images of from tests 
 debugPath = "debug.pics/"
-## path to labeled training pics.
+## Path to labeled training pics.
 trainPath = "../RMRR.model/train/"
-## unlabeled / new files to label and add folder
+## Unlabeled / new files to label and add folder
 newPicPath = "new/"
-## Name of trained set model. Usually the same as the name of the pt file.
-## RMRR is mine from the data in the checked in the RMRR.model train folder. 
+## Name of trained set model. 
+Usually the same as the name of the pt file.
+RMRR is mine from the data in the checked in the [RMRR.model](https://github.com/avatar42/RMRR.model) train folder. 
 trainedName = "RMRR" 
-## folder where images with found objects and their mapping files are put by quickLabel and read by chkClasses
+## Folder where images with found objects and their mapping files are put by [quickLabel](https://github.com/avatar42/deepstack/blob/main/quickLabel.py) and read by [chkClasses](https://github.com/avatar42/deepstack/blob/main/chkClasses.py)
 labeled = "labeled/"
-## folder where images with no found objects are put by quickLabel and read by chkClasses
+## Folder where images with no found objects are put by [quickLabel](https://github.com/avatar42/deepstack/blob/main/quickLabel.py) and read by [chkClasses](https://github.com/avatar42/deepstack/blob/main/chkClasses.py)
 unlabeled = "unlabeled/"
 
 ## Output debug info Y,N
 debugPrintOn = "N"
-## if Y saves debug images to compare between expected and found objects for mismatches.
+## If Y saves debug images to compare between expected and found objects for mismatches.
 saveDebugPics = "Y"
 ## Y=Fail on error, N=Just warn on error
 failOnError = "Y"
 
-# Supported images suffixes to look for in folders
+## Supported images suffixes to look for in folders
 includedExts = ['jpg', 'webp', 'bmp', 'png', 'gif']
 
-# # installed models to use to find objects
-# # detection the built in model
-# # [openlogo custom model](https://github.com/OlafenwaMoses/DeepStack_OpenLogo).
-# # [licence-plate custom model](https://github.com/odd86/deepstack_licenceplate_model).
-# # [dark custom model](https://github.com/OlafenwaMoses/DeepStack_ExDark).
-# # [actionnetv2 custom model](https://github.com/OlafenwaMoses/DeepStack_ActionNET).
+## Installed models to use to find objects
+detection is the built in model
+
+[openlogo custom model](https://github.com/OlafenwaMoses/DeepStack_OpenLogo).
+
+[licence-plate custom model](https://github.com/odd86/deepstack_licenceplate_model).
+
+[dark custom model](https://github.com/OlafenwaMoses/DeepStack_ExDark).
+
+[actionnetv2 custom model](https://github.com/OlafenwaMoses/DeepStack_ActionNET).
+
 tests2Run = ["detection", "custom/openlogo", "custom/licence-plate", "custom/dark", "custom/actionnetv2"] 
-```
