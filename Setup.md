@@ -60,6 +60,9 @@ DeepStack: Version 2021.09.01 with these APIs enabled
 
 ## For further help/info [see this debug guide](https://securitycam101.rmrr42.com/2021/10/quick-blue-iris-with-deepstack-debug.html)
 
+# My file structure
+Is a top level folder (DeepStackWS in my case) with the repos underneath. So it would look something like this
+
 
 # Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
