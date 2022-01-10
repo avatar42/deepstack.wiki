@@ -1,6 +1,6 @@
 Does a quick test of almost all of the available API calls your DeepStack setup has to make sure it is working as expected.
 
-## Running
+# Running
 Edit vars at top of [config.py](https://github.com/avatar42/deepstack/blob/main/config.py) for the server info and in [fullTest.py](https://github.com/avatar42/deepstack/blob/main/fullTest.py) for the tests you want to run. (See below) Then run with
 
 **python fullTest.py**
