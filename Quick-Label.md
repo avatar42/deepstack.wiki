@@ -38,7 +38,7 @@ You are now ready to run training with **runTrain.bat**
 For other training options see [DeepStack training](https://securitycam101.rmrr42.com/2021/12/deepstack-training.html)
 
 ## Test
-Once done it is a good idea to run [fullTest.py](https://github.com/avatar42/deepstack/blob/main/fullTest.py) to see how well the model works. You can use the pics and mapping files in the **debugPath** folder to quickly add found objects you missed and adjust mappings for objects in training images that were not found in testing. 
+Once done it is a good idea to run [trainTest.py](https://github.com/avatar42/deepstack/blob/main/trainTest.py) to see how well the model works. You can use the pics and mapping files in the **debugPath** folder to quickly add found objects you missed and adjust mappings for objects in training images that were not found in testing. 
 
 For the not found objects look for the files names [training image name].expected.jpg. ***Note zooming in when viewing the file with [labelImg](https://github.com/tzutalin/labelImg) can help with adjusting the maps***
 
