@@ -161,7 +161,7 @@ The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_Open
 
 Has links to other datasets but some are gone or moved.
 
-## [Exclusively-Dark-Image-Dataset]9https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
+## [Exclusively-Dark-Image-Dataset](https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
 The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with.
 
 7,363 low-light images for 12 object classes but in folders by object type without mapping files.
