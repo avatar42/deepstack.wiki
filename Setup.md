@@ -1,5 +1,9 @@
 # [DeepStack](https://deepstack.cc/) config 
 Adjust options and tests to run as needed.
+
+## Installing needed packages
+See [my DeepStack training](https://securitycam101.rmrr42.com/2021/12/deepstack-training.html) post for details about sorting out how to get set up with the right matching package versions.
+
 ## Run DeepStack with Docker pulling new image if needed.
 ### Linux
 **docker run -e VISION-FACE=True -e VISION-DETECTION=True -e VISION-SCENE=True -v localstorage:/datastore -e MODE=Medium -v /deepstack/mymodels:/modelstore/detection -v /deepstack/myfaces:/DeepStack/Faces --name DSfaces -p 82:5000 deepquestai/deepstack**
@@ -64,6 +68,13 @@ DeepStack: Version 2021.09.01 with these APIs enabled
 Is a top level folder (DeepStackWS in my case) with the repos underneath. So it would look something like this
 
 ![My file structure](https://raw.githubusercontent.com/wiki/avatar42/deepstack/Screenshot%202022-01-10%20161706.png)
+
+## Repos
+[My DeepStack Utils](https://github.com/avatar42/deepstack)
+
+[RMRR.model](https://github.com/avatar42/RMRR.model)
+
+[**labelImg**](https://github.com/tzutalin/labelImg)
 
 # Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
