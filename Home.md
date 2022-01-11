@@ -2,7 +2,7 @@
 
 Note I have moved the training data and sample model to [its own repo](https://github.com/avatar42/RMRR.model) to keep this one from becoming too large as I expand the model.
 
-# [Setup](https://github.com/avatar42/deepstack/wiki/Setup)
+# [DeepStack and Utils Setup](https://github.com/avatar42/deepstack/wiki/Setup)
 
 # Utils
 ## [fullTest](https://github.com/avatar42/deepstack/wiki/fullTest)
