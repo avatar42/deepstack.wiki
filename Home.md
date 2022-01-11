@@ -8,13 +8,13 @@ Note I have moved the training data and sample model to [its own repo](https://g
 ## [fullTest](https://github.com/avatar42/deepstack/wiki/fullTest)
 A quick Python 2.7 test to make sure your setup is working. Including the 4 custom models in the [DeepStack documentation](https://docs.deepstack.cc/custom-models-samples/index.html). ***Note their online documentation has a lot of errors in it.***
 ## [startDeepStack.sh](https://github.com/avatar42/deepstack/blob/main/startDeepStack.sh)
-shell script for starting DeepStack with params needed for running tests.
+Shell script for starting DeepStack with params needed for running tests.
 ## [updateDeepStack.sh](https://github.com/avatar42/deepstack/blob/main/updateDeepStack.sh)
-shell script for updating then starting DeepStack with params needed for running tests. 
+Shell script for updating then starting DeepStack with params needed for running tests. 
 ## [testTorch.bat](https://github.com/avatar42/deepstack/blob/main/testTorch.bat) and [testTorch.py](https://github.com/avatar42/deepstack/blob/main/testTorch.py)
-test that Torch setup is working and using your GPU ready to train.
+Test that Torch setup is working and using your GPU ready to train.
 ## [localColab.bat](https://github.com/avatar42/deepstack/blob/main/localColab.bat)
-bat file to bring up my Jupyter Notebook for training with local GPU.
+Bat file to bring up my Jupyter Notebook for training with local GPU.
 ## [Quick Label](https://github.com/avatar42/deepstack/wiki/Quick-Label)
 Runs pics in [**newPicPath**](https://github.com/avatar42/deepstack/blob/main/config.py) against all the installed object detect models to generate tag files similar to what the [**labelImg**](https://github.com/tzutalin/labelImg) would produce along with a list of all found objects (classes.txt).
 ## [chkClasses.py](https://github.com/avatar42/deepstack/blob/main/chkClasses.py)
