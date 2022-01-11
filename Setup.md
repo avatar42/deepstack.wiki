@@ -70,11 +70,13 @@ Is a top level folder (DeepStackWS in my case) with the repos underneath. So it 
 ![My file structure](https://raw.githubusercontent.com/wiki/avatar42/deepstack/Screenshot%202022-01-10%20161706.png)
 
 ## Repos
+[deepstack-trainer](https://github.com/johnolafenwa/deepstack-trainer)
+
 [My DeepStack Utils](https://github.com/avatar42/deepstack)
 
 [RMRR.model](https://github.com/avatar42/RMRR.model)
 
-[**labelImg**](https://github.com/tzutalin/labelImg)
+[labelImg](https://github.com/tzutalin/labelImg) For details see [labeling data for object detection yolo](https://medium.com/nerd-for-tech/labeling-data-for-object-detection-yolo-5a4fa4f05844)
 
 # Configuration options for DeepStack utils in [config.py](https://github.com/avatar42/deepstack/blob/main/config.py)
 Set these values as needed / to match your setup.
@@ -122,3 +124,50 @@ detection is the built in model
 [actionnetv2 custom model](https://github.com/OlafenwaMoses/DeepStack_ActionNET).
 
 tests2Run = ["detection", "custom/openlogo", "custom/licence-plate", "custom/dark", "custom/actionnetv2"] 
+
+
+#Yolo Format:
+<object-class> <x> <y> <width> <height>
+
+In the above,
+
+object-class is class_id, not name. The ID is the line number of the class in the classes.txt file, starting with 0.
+
+x is the x-axis center of the object in pixels / image width in pixels. Like % from left
+
+y is the y-axis center of the object in pixels / image height in pixels. Like % from top
+
+width is the width of an object / image width in pixels. Like % of frame
+
+height is the height of an object / image height in pixels. Like %  of frame
+
+![xy image](https://blog.paperspace.com/content/images/size/w1000/2021/03/image-25.png)
+
+For a deep dive look at [Collect and Label Images to Train a YOLOv5 Object Detection Model in PyTorch](https://wandb.ai/onlineinference/YOLO/reports/Collect-and-Label-Images-to-Train-a-YOLOv5-Object-Detection-Model-in-PyTorch--VmlldzoxMzQxODc3) and [How to Train YOLO v5 on a Custom Dataset](https://blog.paperspace.com/train-yolov5-custom-data/)
+
+# Other datasets you may be interested in
+## [ yolov3 for bird detection](https://drive.google.com/file/d/16IQjiGu-jl2oTqr5wsp9MmJxtQiuyIWq/edit)
+[github repo with info about dataset](https://github.com/xmba15/yolov3_pytorch)
+
+2349 total bird images. But all the objects are mapped to the one class, bird, and mapping files are in json format that needs converting. See [issue 3](https://github.com/avatar42/deepstack/issues/3)
+
+## [Roboflow license plates us eu](https://public.roboflow.com/object-detection/license-plates-us-eu/3/images/2e4bfdef8ff7d2c5a6ace544622b8dce)
+Only 350 images from all over the world so fairly generic but can download in many formats.
+
+## [Open logo](https://hangsu0730.github.io/qmul-openlogo/)
+The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_OpenLogo) model was trained with.
+
+27,083 total images for 353 classes.
+
+Has links to other datasets but some are gone or moved.
+
+## [Exclusively-Dark-Image-Dataset]9https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
+The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with.
+
+7,363 low-light images for 12 object classes but in folders by object type without mapping files.
+
+## [FireNet](https://github.com/OlafenwaMoses/FireNET)
+502 images for one class, fire.
+
+All the mapping files are in Pascal VOC / XML format which will need converting. See [issue 5](https://github.com/avatar42/deepstack/issues/5)
+
