@@ -1,6 +1,13 @@
-# Other datasets you may be interested in
-Note Kaggle is a good place to look for any other datasets you might want as many seem to list theirs there.
+Note a lot of the datasets I've looked at are mainly images gathered from the web and Flikr that people took and posted so they might be of limited use for Blue Iris object detection. But if you have a limited set from your own cameras to work with they could improve that base set.
 
+# Lists and search engines
+[Kaggle](https://www.kaggle.com/) is a good place to look for any other datasets you might want as many seem to list theirs there.
+
+[Roboflow](https://public.roboflow.com/object-detection) another place where people list their datasets
+
+[abhineet123/Deep-Learning-for-Tracking-and-Detection](https://github.com/abhineet123/Deep-Learning-for-Tracking-and-Detection#dataset_s_) Has a list of datasets by categories.
+
+# Animals
 ## [iWildcam](https://github.com/visipedia/iwildcam_comp#data)
 Actually links to multiple datasets. Huge number of images but they are from all over the world, many have no animal even in them and the mapping info is pretty much useless so filtering will probably manual to create a set for training. For more info see [Kaggle YOLO V5 Animal Detection](https://www.kaggle.com/uncletito727/yolo-v5-animal-detection/data)
 
@@ -10,17 +17,23 @@ Actually links to multiple datasets. Huge number of images but they are from all
 ## [The Oxford-IIIT Pet Dataset](https://www.robots.ox.ac.uk/~vgg/data/pets/)
 37 category pet dataset with roughly 200 images for each class. The images have a large variations in scale, pose and lighting. All images have an associated ground truth annotation of breed, head ROI, and pixel level trimap segmentation.
 
+# Birds
+## [Caltech-UCSD Birds-200-2011](http://www.vision.caltech.edu/visipedia/CUB-200-2011.html)
+11,788 of 200 classes
+
 ## [ yolov3 for bird detection](https://drive.google.com/file/d/16IQjiGu-jl2oTqr5wsp9MmJxtQiuyIWq/edit)
 [github repo with info about dataset](https://github.com/xmba15/yolov3_pytorch)
 
 2349 total bird images. But all the objects are mapped to the one class, bird, and mapping files are in json format that needs converting. See [issue 3](https://github.com/avatar42/deepstack/issues/3)
 
+# License plates
 ## [Kaggle us-license-plates](https://www.kaggle.com/tolgadincer/us-license-plates)
 4463 images in folders by state. The only mapping data is a csv file mapping file names to state. And the images are cropped close to the plates.
 
 ## [Roboflow license plates us eu](https://public.roboflow.com/object-detection/license-plates-us-eu/3/images/2e4bfdef8ff7d2c5a6ace544622b8dce)
 Only 350 images from all over the world so fairly generic but can download in many formats.
 
+# Logos
 ## [Open logo](https://hangsu0730.github.io/qmul-openlogo/)
 The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_OpenLogo) model was trained with.
 
@@ -28,11 +41,13 @@ The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_Open
 
 Has links to other datasets but some are gone or moved.
 
+# General
 ## [Exclusively-Dark-Image-Dataset](https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
 The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with.
 
 7,363 low-light images for 12 object classes but in folders by object type without mapping files.
 
+# Fire
 ## [FireNet](https://github.com/OlafenwaMoses/FireNET)
 502 images for one class, fire.
 
