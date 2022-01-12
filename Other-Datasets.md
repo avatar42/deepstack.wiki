@@ -1,0 +1,60 @@
+# Other datasets you may be interested in
+Note Kaggle is a good place to look for any other datasets you might want as many seem to list theirs there.
+
+## [iWildcam](https://github.com/visipedia/iwildcam_comp#data)
+Actually links to multiple datasets. Huge number of images but they are from all over the world, many have no animal even in them and the mapping info is pretty much useless so filtering will probably manual to create a set for training. For more info see [Kaggle YOLO V5 Animal Detection](https://www.kaggle.com/uncletito727/yolo-v5-animal-detection/data)
+
+## [Kaggle Monkey, Cat and Dog Detection](https://www.kaggle.com/tarunbisht11/yolo-animal-detection-small)
+520 images of 3 classes. Appears to be mainly close ups. Mapping files are in Pascal VOC / XML format which will need converting.
+
+## [The Oxford-IIIT Pet Dataset](https://www.robots.ox.ac.uk/~vgg/data/pets/)
+37 category pet dataset with roughly 200 images for each class. The images have a large variations in scale, pose and lighting. All images have an associated ground truth annotation of breed, head ROI, and pixel level trimap segmentation.
+
+## [ yolov3 for bird detection](https://drive.google.com/file/d/16IQjiGu-jl2oTqr5wsp9MmJxtQiuyIWq/edit)
+[github repo with info about dataset](https://github.com/xmba15/yolov3_pytorch)
+
+2349 total bird images. But all the objects are mapped to the one class, bird, and mapping files are in json format that needs converting. See [issue 3](https://github.com/avatar42/deepstack/issues/3)
+
+## [Kaggle us-license-plates](https://www.kaggle.com/tolgadincer/us-license-plates)
+4463 images in folders by state. The only mapping data is a csv file mapping file names to state. And the images are cropped close to the plates.
+
+## [Roboflow license plates us eu](https://public.roboflow.com/object-detection/license-plates-us-eu/3/images/2e4bfdef8ff7d2c5a6ace544622b8dce)
+Only 350 images from all over the world so fairly generic but can download in many formats.
+
+## [Open logo](https://hangsu0730.github.io/qmul-openlogo/)
+The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_OpenLogo) model was trained with.
+
+27,083 total images for 353 classes.
+
+Has links to other datasets but some are gone or moved.
+
+## [Exclusively-Dark-Image-Dataset](https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
+The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with.
+
+7,363 low-light images for 12 object classes but in folders by object type without mapping files.
+
+## [FireNet](https://github.com/OlafenwaMoses/FireNET)
+502 images for one class, fire.
+
+All the mapping files are in Pascal VOC / XML format which will need converting. See [issue 5](https://github.com/avatar42/deepstack/issues/5)
+
+## [Kaggle Fire and Smoke Dataset](https://www.kaggle.com/dataclusterlabs/fire-and-smoke-dataset)
+Only 100 unmapped image sample of the full dataset which is available upon request. But looks useful for spotting small close fires or from a tower cam which is what I want.
+
+## [Kaggle Forest Fire](https://www.kaggle.com/kutaykutlu/forest-fire)
+15.8k images of smoke and fire that look perfect from the examples though there is no mapping data so will need mostly manually labeled.
+
+## [Kaggle FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
+755 Outdoor-fire images and 244 non-fire images for computer vision tasks. Mainly large fires close up.
+
+## [Kaggle WildFire-Smoke-Dataset-Yolo](https://www.kaggle.com/ahemateja19bec1025/wildfiresmokedatasetyolo)
+736 tower cam images in labeled yolov5 format classes are
+ID | Class
+------------- |-------------
+0|Not a wildFire
+1|WildFire
+
+So you probably would want relable them.
+
+## [Experimentally Defined Convolutional Neural Network Architecture Variants for Non-temporal Real-time Fire Detection](https://github.com/tobybreckon/fire-detection-cnn)
+Not useful for Blue Iris + DeepStack training but an interesting read on the use of superpixels where things are going.
