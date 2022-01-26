@@ -1,5 +1,7 @@
 Note a lot of the datasets I've looked at are mainly images gathered from the web and Flikr that people took and posted so they might be of limited use for Blue Iris object detection. But if you have a limited set from your own cameras to work with they could improve that base set.
 
+You might want to start with this [Introduction to YOLOv5 Object Detection with Tutorial](https://machinelearningknowledge.ai/introduction-to-yolov5-object-detection-with-tutorial/) to learn more about model performance to decide which you want to use. Default is yolov5m (medium) which is probably best for most Blue Iris setups.
+
 # Lists and search engines
 [Kaggle](https://www.kaggle.com/) is a good place to look for any other datasets you might want as many seem to list theirs there.
 
@@ -35,7 +37,7 @@ Only 350 images from all over the world so fairly generic but can download in ma
 
 # Logos
 ## [Open logo](https://hangsu0730.github.io/qmul-openlogo/)
-The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_OpenLogo) model was trained with.
+The set the [DeepStack_OpenLogo](https://github.com/OlafenwaMoses/DeepStack_OpenLogo) model was trained with. ***Note pretrained model appears to be a yolov5x model***
 
 27,083 total images for 353 classes.
 
@@ -43,21 +45,31 @@ Has links to other datasets but some are gone or moved.
 
 # General
 ## [Exclusively-Dark-Image-Dataset](https://github.com/cs-chan/Exclusively-Dark-Image-Dataset/tree/master/Dataset)
-The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with.
+The dataset the [dark model](https://github.com/OlafenwaMoses/DeepStack_ExDark) was trained with. ***Note pretrained model appears to be a yolov5l model***
 
 7,363 low-light images for 12 object classes but in folders by object type without mapping files.
 
 # Fire
+See [Convert And Merge](https://github.com/avatar42/deepstack/wiki/ConvertAndMerge) my experience trying to merge some of these datasets
+
 ## [FireNet](https://github.com/OlafenwaMoses/FireNET)
-502 images for one class, fire.
+502 images for one class, fire. All types from people lighting cigarettes to house fires. A lot are vehicle files.
 
 All the mapping files are in Pascal VOC / XML format which will need converting. See [issue 5](https://github.com/avatar42/deepstack/issues/5)
+
+![sample images](./fire-dataset.sample.png)
 
 ## [Kaggle Fire and Smoke Dataset](https://www.kaggle.com/dataclusterlabs/fire-and-smoke-dataset)
 Only 100 unmapped image sample of the full dataset which is available upon request. But looks useful for spotting small close fires or from a tower cam which is what I want.
 
+![image samples](./Screenshot 2022-01-25 105925.png)
+
 ## [Kaggle Forest Fire](https://www.kaggle.com/kutaykutlu/forest-fire)
-15.8k images of smoke and fire that look perfect from the examples though there is no mapping data so will need mostly manually labeled.
+14671 jpg and 1094 png images of smoke and fire that look perfect for my needs from the examples though there is no mapping data so will need mostly manually labeled. On closer examination it appears almost all of the smoke training images are sequential frame grabs with smoke plumes [Photoshopped](https://www.yourdictionary.com/photoshopped) in. This is because it is for TensorFlow training, not YOLO. 
+
+![Sample of smoke training images](./Screenshot 2022-01-23 112534.png)
+
+![Sample of smoke test images](./Screenshot 2022-01-25 105925.png)
 
 ## [Kaggle FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
 755 Outdoor-fire images and 244 non-fire images for computer vision tasks. Mainly large fires close up.
@@ -69,7 +81,11 @@ ID | Class
 0|Not a wildFire
 1|WildFire
 
-So you probably would want relable them.
+All images of just smoke from fires so you probably would want to rename the "Not a wildFire" class "smoke" and drop class "Wildfire". Also the test images do not all pass a model trained on their training images. See [Convert And Merge](https://github.com/avatar42/deepstack/wiki/ConvertAndMerge) for more details.
+
+![sample of train images](./WildFire_Smoke_Dataset_YOLO.train.png)
+
+![test images](./WildFire_Smoke_Dataset_YOLO.test.png)
 
 ## [Experimentally Defined Convolutional Neural Network Architecture Variants for Non-temporal Real-time Fire Detection](https://github.com/tobybreckon/fire-detection-cnn)
-Not useful for Blue Iris + DeepStack training but an interesting read on the use of superpixels where things are going.
+Not useful for Blue Iris + DeepStack training but an interesting read on where things are going with the use of super pixels.
