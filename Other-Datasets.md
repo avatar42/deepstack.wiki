@@ -57,29 +57,39 @@ See [Convert And Merge](https://github.com/avatar42/deepstack/wiki/ConvertAndMer
 
 All the mapping files are in Pascal VOC / XML format which will need converting. See [issue 5](https://github.com/avatar42/deepstack/issues/5)
 
-![sample images](./fire-dataset.sample.png)
+![sample images](./FireNET.samples.png)
 
 ## [Kaggle Fire and Smoke Dataset](https://www.kaggle.com/dataclusterlabs/fire-and-smoke-dataset)
 Only 100 unmapped image sample of the full dataset which is available upon request. But looks useful for spotting small close fires or from a tower cam which is what I want.
 
-![image samples](./Screenshot 2022-01-25 105925.png)
+![image samples](./fire-and-smoke-dataset.sample.png)
 
 ## [Kaggle Forest Fire](https://www.kaggle.com/kutaykutlu/forest-fire)
 14671 jpg and 1094 png images of smoke and fire that look perfect for my needs from the examples though there is no mapping data so will need mostly manually labeled. On closer examination it appears almost all of the smoke training images are sequential frame grabs with smoke plumes [Photoshopped](https://www.yourdictionary.com/photoshopped) in. This is because it is for TensorFlow training, not YOLO. 
 
-![Sample of smoke training images](./Screenshot 2022-01-23 112534.png)
+![Sample of smoke training images](./forest-fire.train.samples.png)
 
-![Sample of smoke test images](./Screenshot 2022-01-25 105925.png)
+![Sample of smoke test images](./forest-fire.test.samples.png)
 
 ## [Kaggle FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
-755 Outdoor-fire images and 244 non-fire images for computer vision tasks. Mainly large fires close up.
+755 Mainly outdoor-fire images and 244 non-fire images for computer vision tasks. Mainly large fires close up. 
+
+These looked possibly useful for fire detection from security cams.
+
+![sample of usable train images](fire-dataset.tried.png)
+
+Note one image in "non-fire" is of a fire. Most are forest shots. Many with people and a few with smoke.
+
+![sample of people images](fire-dataset.people.png)
 
 ## [Kaggle WildFire-Smoke-Dataset-Yolo](https://www.kaggle.com/ahemateja19bec1025/wildfiresmokedatasetyolo)
 736 tower cam images in labeled yolov5 format classes are
+
 ID | Class
 ------------- |-------------
 0|Not a wildFire
 1|WildFire
+
 
 All images of just smoke from fires so you probably would want to rename the "Not a wildFire" class "smoke" and drop class "Wildfire". Also the test images do not all pass a model trained on their training images. See [Convert And Merge](https://github.com/avatar42/deepstack/wiki/ConvertAndMerge) for more details.
 

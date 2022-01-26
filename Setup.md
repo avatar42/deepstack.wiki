@@ -67,7 +67,7 @@ DeepStack: Version 2021.09.01 with these APIs enabled
 # My file structure
 Is a top level folder (DeepStackWS in my case) with the repos underneath. So it would look something like this
 
-![My file structure](https://raw.githubusercontent.com/wiki/avatar42/deepstack/Screenshot%202022-01-10%20161706.png)
+![My file structure](MyFileStructure.png)
 
 ## Repos
 [deepstack-trainer](https://github.com/johnolafenwa/deepstack-trainer)

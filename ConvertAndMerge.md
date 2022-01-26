@@ -17,6 +17,8 @@ See **Lessons learned** at the bottom if you just want a summary.
 
 [Fire and Smoke Dataset](#Fire-and-Smoke-Dataset)
 
+[FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
+
 [Jump to Keep improving](#Keep-improving)
 
 [Jump to Lessons learned](#Lessons-learned)
@@ -332,11 +334,11 @@ Ran 2916 trainTest tests in 0:01:24.165949
 
 That leaves 22 filed to be sorted. Marked up images and map files that match the found items are in the **[debugPath](https://github.com/avatar42/deepstack/blob/main/config.py)** folder. So if you point **[labelImg](https://github.com/tzutalin/labelImg)** at the **[debugPath](https://github.com/avatar42/deepstack/blob/main/config.py)** folder you can get a great idea of what was expect versus found and further tweak the maps in **[debugPath](https://github.com/avatar42/deepstack/blob/main/config.py)** which have already been updated to match the found items data. For example
 
-![marked up image in labelImg](./Screenshot 2022-01-20 183928.png)
+![marked up image in labelImg](./markedUpImageInLabelImg.png)
 
 you can see the small cloud was not found so can probably be left out the training map. But in this example
 
-![missing fire example](./Screenshot 2022-01-21 104612.png)
+![missing fire example](./missingFireExample.png)
 
 It missed seeing the fire so I tried using a larger box.
 
@@ -446,13 +448,15 @@ All of my files now work. The one fail is it only because overlapping smoke labe
 ## Convert file structure
 The FireNet files and mapping are in separate folders and divided between train and test groups.
 
-![extracted fire-dataset.zip](./Screenshot 2022-01-12 132135.png) 
+![extracted fire-dataset.zip](./FireNET.folders.png) 
 
 To simplify and make process more generic I wanted to move or copy them all into one folder pointed to by **[newPicPath](https://github.com/avatar42/deepstack/blob/main/config.py)**
 
 newPicPath = "./new/" in this example.
 
 As a quick check I ran **python [quickLabel.py](https://github.com/avatar42/deepstack/blob/main/quickLabel.py)** to see what the fire model at this point could fine in the 502 images of the dataset. It found objects in only 41 of them and only one was right. Not really all that surprising given only a couple images are similar to the small hillside fires and smoke plumes I'm wanting to detect. I might note it was mistaking people's pants as smoke which kind of points out the need to have a model that includes all the object types you expect to see in it to reduce false positives.
+
+![sample images](./FireNET.samples.png) 
 
 ## Convert PascalVOC Annotations to YOLO
 Should you want to create a model with **[FireNet](https://github.com/OlafenwaMoses/FireNET)**, it is labeled with PascalVOC XML files so they need to be converted. For this I wrote a quick util **[pascalvoc2yolo](https://github.com/avatar42/deepstack/pascalvoc2yolo.py**. Just run **python pascalvoc2yolo.py** and it will put move the images with PascalVOC XML maps in **[newPicPath](https://github.com/avatar42/deepstack/blob/main/config.py)** into folder point to by **[labeled](https://github.com/avatar42/deepstack/blob/main/config.py)**
@@ -470,9 +474,9 @@ These look much better. 1979 files with objects.
 ```
 Though most of the clouds are smoke and it missed fire a lot of the time. Plus it seems most of the smoke pictures are [Photoshopped](https://www.yourdictionary.com/photoshopped) by overlaying a few images of smoke in random places on sequential frames from videos of non fire locations. Plus those smoke all seem to have hard flat bottoms and some even hard flat tops and or sides to them which makes me worry about using them. Some are even made with corrupted images, probably in an automated process. So I removed them all. 
 
-![example of generated images](./Screenshot 2022-01-23 112534.png)
+![example of generated images](./forest-fire.train.samples.png)
 
-I did leave 11 images of close up fires I probably should not have. I also labeled some fire instances in the training pics to help improve the fire detection. 1151 images. The results
+I did leave 11 images of close up fires I probably should not have. I also labeled some fire instances in the training pics to help improve the fire detection. The results
 
 ```
 For images in:train/ with min_confidence set to 50.00%
@@ -504,7 +508,7 @@ Of 3947 tests
 Ran 3946 trainTest tests in 0:01:48.015724
 ```
 
-As a "general" tool it might look a bit better but for the images in train which are actual images from my cameras it did worse losing both fire and smoke detections. So as a first attempt at tweaking I removed the 11 images of close up fires and reran train and test.
+As a "general" tool it might look a bit better but for the images in train, which are actual images from my cameras, it did worse losing both fire and smoke detections. So as a first attempt at tweaking I removed the 11 images of close up fires and reran train and test.
 
 ```
 For images in:train/ with min_confidence set to 50.00%
@@ -573,7 +577,7 @@ Of 19687 tests
 Ran 19686 trainTest tests in 0:09:39.416419
 ```
 
-Again it seems to do well detecting training images but nothing else. Still for grins I used that to label the remaining file with **[quickLabel](https://github.com/avatar42/deepstack/blob/main/quickLabel.py)** and it seemed to go well
+Again it seems to do well detecting training images but nothing else. Still for grins I used that to label the remaining files with **[quickLabel](https://github.com/avatar42/deepstack/blob/main/quickLabel.py)** and it seemed to go well
 
 ```
 Of 8778 pics in new/
@@ -621,7 +625,7 @@ Of 2794 pics in new/
  Failures:0
 ```
 
-Though ~ 1600 of those 1911 are negative test with no smoke.
+Though ~ 1600 of those 1911 are negative test images with no smoke so it should not have found any.
 
 ## Revert to backup
 So all in all  this set does not really seem to help even if I limit it. So before moving on I restored my last best dataset and did a train and test to make sure it matches my earlier results.
@@ -716,13 +720,13 @@ Of 2 expected ['smoke', 'smoke'] found objects, found:1 objects ['smoke'] in ck0
 Of 5 expected ['plane_night', 'smoke', 'smoke', 'clouds', 'fire'] found objects, found:4 objects ['fire', 'plane_night', 'smoke', 'clouds'] in HV418.20220111_195547068.30.jpg
 ```
 
-it is apparent that the diff in lost clouds is hidden by extra clouds found. Reviewing the images in debug shows that only the missing smoke in HV418.20220111_195547068.30.jpg is of any significance and given it somewhat vague smoke vs cloud nature I can let slide for now. So backup everything and on to next set.
+it is apparent that the diff in lost clouds is hidden by extra clouds found. Reviewing the images in debug shows that only the missing smoke in HV418.20220111_195547068.30.jpg is of any significance and given its somewhat vague smoke vs cloud nature I can let slide for now. So backup everything and on to next set.
 
 # [Fire and Smoke Dataset](https://www.kaggle.com/dataclusterlabs/fire-and-smoke-dataset)
 ## Eval the set
 Again most of the pics here are of fairly close fires and or smoke. From what I learned above it looks like only 8 of the 100 images might be of use to me. 
 
-![8 images to try](./Screenshot 2022-01-25 142944.png)
+![8 images to try](./fire-and-smoke-dataset.tried.png)
 
 So I copied them to **[newPicPath](https://github.com/avatar42/deepstack/blob/main/config.py)** folder and with the same **[config.py](https://github.com/avatar42/deepstack/blob/main/config.py)** settings ran
 **python [quickLabel.py](https://github.com/avatar42/deepstack/blob/main/quickLabel.py)** on them. This yielded the no so promising result of
@@ -824,6 +828,16 @@ Of 3654 tests
 
 Ran 3653 trainTest tests in 0:01:48.951070
 ```
+
+
+## [FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
+These looked possibly useful for fire detection from security cams.
+
+![sample of usable train images](fire-dataset.tried.png)
+
+Note one image in "non-fire" is of a fire. Most are forest shots. Many with people and a few with smoke.
+
+![sample of people images](fire-dataset.people.png)
 
 # Lessons learned
 ## Pick training images carefully.
