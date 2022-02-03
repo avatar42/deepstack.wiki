@@ -1,12 +1,14 @@
-This is a basic example of me attempting to merge selected classes from multiple datasets into one to improve detection. In this example I am building and smoke and fire dataset to try and detect fires in valley where I live. Less a step by step and more my thinking and steps I took to sort what might get the best results since adjustments will need made for the data used to get the best results for that dataset. Hopefully this gives you ideas of how to build your own dataset and understand why you probably should build one instead of using someone else's.
+This is a basic example of me attempting to merge selected classes from multiple datasets into one to improve detection. In this example I am building and smoke and fire dataset to try and detect fires in valley where I live. Less a step by step and more my thinking and steps I took to sort what might get the best results since adjustments will need made for the data used to get the best results for that dataset. Hopefully this gives you ideas of how to build your own dataset and understand why you probably should build one instead of using someone else's. Also how things are sometimes counterintuitive to what you might think a change will do.
 
 ***Note the python command may also python3 depending on your setup***
 
 ***Note too I'm adding tests and debug info to tools I as see the need so format of results may not match what you see in the current version of a tool***
 
-See **Lessons learned** at the bottom if you just want a summary.
+See **[Lessons learned](#Lessons-learned)** at the bottom if you just want a summary.
 
-# Sets looked at in this example
+See **[Keep improving](#Keep-improving)** for ideas on how to improve your dataset after you model is deployed.
+
+# Image sets looked at for my fire model
 [My fire/smoke set](#My-fire-smoke-set)
 
 [WildFire Smoke Dataset Yolo](#WildFire-Smoke-Dataset-Yolo)
@@ -17,11 +19,7 @@ See **Lessons learned** at the bottom if you just want a summary.
 
 [Fire and Smoke Dataset](#Fire-and-Smoke-Dataset)
 
-[FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
-
-[Jump to Keep improving](#Keep-improving)
-
-[Jump to Lessons learned](#Lessons-learned)
+[FIRE Dataset](#FIRE-Dataset)
 
 # [My fire/smoke set](https://github.com/avatar42/RMRR.fire)
 First I gathered up a set of images from my cams to test with and as a starting point I did a train and test with them.
@@ -32,18 +30,20 @@ PATH=C:\cygwin\bin;%PATH%
 
 rem vars that may change
 rem model name
-set MNAME=RMRR.fire
-rem folder name which is used default project name
-set MFOLD=RMRR.fire
+set MNAME=fire
+rem folder name which is used as default project name
+set MFOLD=deepstack
 rem name of docker container being used to test with
 set DNAME=tester
 
 rem change to trainer folder so imports work
 cd ../deepstack-trainer/
+del /S /Q train-runs\%MFOLD%\%MNAME%
 
 rem run trainer
 rem See https://securitycam101.rmrr42.com/2021/12/deepstack-training.html for info about options
-python3 train.py --name %MNAME% --exist-ok --dataset-path "../%MFOLD%" 2>&1 | tee %MNAME%.train.out
+del ..\deepstack\*.cache
+python3 train.py --name %MNAME% --epochs 600 --exist-ok --dataset-path "../%MFOLD%" 2>&1 | tee %MNAME%.train.log
 
 rem copy best model to MyModels
 copy C:\DeepStackWS\deepstack-trainer\train-runs\%MFOLD%\%MNAME%\weights\best.pt C:\DeepStack\MyModels\%MNAME%.pt
@@ -53,7 +53,9 @@ docker restart %DNAME%
 
 rem run tests
 cd ../deepstack
-python3 trainTest.py %MNAME%
+python3 trainTest.py %MNAME% 2>&1 | tee %MNAME%.trainTest.log
+
+pause
 ```
 
 Which did OK given the small number of samples with min_confidence = 0.50
@@ -790,6 +792,66 @@ So again it looks like these were not help and even made things worse. Two of th
 
 
 # Keep improving
+## Set up script to copy alert images to temporary storage
+### the script
+
+For me the simpliest way to do this was to use Cygwin to run a shell script. Mine looks like this
+
+```
+##
+## Usage: copyNew.sh &ALERT_PATH &MEMO
+## where &ALERT_PATH is like DAH412.20210731_143912.4034343.3.jpg 
+## and &MEMO is like person:93%,dog:81
+##
+#set -x
+PATH="/usr/bin"
+
+export FLAGGED=/cygdrive/c/_dea/odrive/GD.video/cams/DeepStackWS/data/new
+export ALERTS=/cygdrive/e/BlueIris/Alerts
+echo "$*" >> /cygdrive/c/DeepStack/newLog.out
+
+obj=`echo $2 | cut -f1 -d':'`
+echo "(${obj})" >> /cygdrive/c/DeepStack/newLog.out 2>&1
+mkdir -p ${FLAGGED}/${obj} >> /cygdrive/c/DeepStack/newLog.out 2>&1
+clip=`echo $1 | cut -f1-2 -d'.'`
+dat=`ls -1tr ${ALERTS}/${clip}*.dat | tail -1`
+if [ -r "$dat" ]
+then
+	pic=`echo $dat | sed -e 's/.dat/.jpg/g'` 
+
+	#/usr/bin/cp ${ALERTS}/$1 ${FLAGGED}/${obj} >> /cygdrive/c/DeepStack/newLog.out 2>&1
+	/usr/bin/cp ${pic} ${FLAGGED}/${obj} >> /cygdrive/c/DeepStack/newLog.out 2>&1
+else
+# dat is missing for some reason
+	/usr/bin/cp ${ALERTS}/${clip}*.jpg ${FLAGGED}/${obj} >> /cygdrive/c/DeepStack/newLog.out 2>&1
+fi
+
+ls -latr ${FLAGGED}/${obj} | tail -5
+```
+
+Running on all servers they save to a folder synced to cloud storage which is then down synced to my workstation
+
+### Have Blue Iris run the script
+
+Then I set Blue Iris up to run the script if any objects I wanted to save were detected by basic / built in dectection or my custom model. RMRR in this example.
+
+mouse,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,person,pig,raccoon,coyote,squirrel,bunny,cat_black,cat_grey,cat_orange,cat_tort,cat_calico,cow,dog_black_lab,dog_pyr,deer,opossum,US-plate,mercedesbenz,amazon,prime,smile,ups,fedex,Dave,box_nutrisystem,Ryder,kia,budget,US-mail,truck_trash,ACDI
+
+C:\cygwin\bin\sh.exe
+
+-x C:\DeepStack\copyNew.sh &ALERT_PATH &MEMO
+
+![alert config dialog](./BI.alert.config.png)
+
+Note you want to be sure to turn off burn labels. They may confuse training and or testing. 
+
+![AI config dialog](./AI.config.jpg)
+
+Note you can leave off Custom models if it is in your "MyModels" folder pointed to in your Blue Iris AI config.
+
+![BI AI config dialog](./BI.AI.global.config.jpg)
+
+
 ## Add more images from your cameras regularly
 To keep things going on the alerts I'm also setting up an alert action to copy alerts images (without burn in marks ***Note some versions of Blue Iris appear to not save images without them.***) to a folder matching the first object found so I can add any mislabeled images with corrected maps to the next training round. More useful for models more frequent things than brush fires.  
 
@@ -829,6 +891,558 @@ Of 3654 tests
 Ran 3653 trainTest tests in 0:01:48.951070
 ```
 
+After reviewing the debug pics there was only one fire I thought it should have caught so excepted the rest of the suggestions and reran (after backing up of course) train and test. And it looks real good.
+
+```
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0kdgfrn7loi0944bc5njxd7_jpeg.rf.e77b9a3d458cca0a65c750a0e39b2036.jpg
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0khu2xz94nj070165dkfirk_jpeg.rf.d511cbdb4c1162cf08d710561abef2b3.jpg
+Of 4 expected ['smoke', 'clouds', 'clouds', 'clouds'] found objects, found:3 objects ['clouds', 'clouds', 'smoke'] in ck0m0ch9ugnna07940o8x989j_jpeg.rf.0101cdb46a16b3fde020710836b4af0b.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV418.0841-1105.10_48_04_06.Still026.jpg
+
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 83.29% min:53.16% max:92.35% adjusted avg:83.29%
+smoke found 488.0 of 486.0 expected objects with an average confidence of 93.21% min:60.87% max:97.80% adjusted avg:93.59%
+clouds found 495.0 of 498.0 expected objects with an average confidence of 92.08% min:53.44% max:97.99% adjusted avg:91.52%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 79.26% min:62.04% max:86.73% adjusted avg:79.26%
+helicopter found 15.0 of 15.0 expected objects with an average confidence of 92.47% min:88.86% max:96.38% adjusted avg:92.47%
+plane found 9.0 of 9.0 expected objects with an average confidence of 75.97% min:59.87% max:86.01% adjusted avg:75.97%
+bird found 6.0 of 6.0 expected objects with an average confidence of 82.27% min:66.83% max:90.51% adjusted avg:82.27%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 85.41% min:80.87% max:87.84% adjusted avg:85.41%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 83.74% min:63.82% max:92.35% adjusted avg:83.74%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 92.42% min:79.03% max:97.18% adjusted avg:92.42%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 95.74% min:90.09% max:97.99% adjusted avg:95.74%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 83.21% min:83.21% max:83.21% adjusted avg:83.21%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+Found 1272.0 of 1273.0 expected objects in 589 image files
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3624
+ Warnings:3
+ Failed:3
+
+Ran 3626 trainTest tests in 0:01:38.346210
+```
+
+### And then the roller coaster began
+The missing are only in the training images and the extras are all in the test images. Plus all seem correct. Contrary to what you might think, if I took these suggestions it actually made things worse.
+
+```
+For images in:train/ with min_confidence set to 50.00%
+fire found 83.0 of 86.0 expected objects with an average confidence of 81.19% min:58.07% max:93.46% adjusted avg:78.36%
+smoke found 489.0 of 488.0 expected objects with an average confidence of 89.90% min:50.80% max:97.33% adjusted avg:90.08%
+clouds found 497.0 of 495.0 expected objects with an average confidence of 87.87% min:52.87% max:96.87% adjusted avg:88.22%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 78.09% min:55.97% max:86.16% adjusted avg:78.09%
+helicopter found 17.0 of 17.0 expected objects with an average confidence of 88.26% min:72.92% max:92.68% adjusted avg:88.26%
+plane found 8.0 of 9.0 expected objects with an average confidence of 74.15% min:67.02% max:85.80% adjusted avg:65.91%
+bird found 4.0 of 4.0 expected objects with an average confidence of 77.59% min:72.78% max:82.70% adjusted avg:77.59%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 84.93% min:80.26% max:88.43% adjusted avg:84.93%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 42.0 of 44.0 expected objects with an average confidence of 80.98% min:58.28% max:93.46% adjusted avg:77.30%
+smoke found 54.0 of 55.0 expected objects with an average confidence of 88.79% min:56.08% max:94.93% adjusted avg:87.18%
+clouds found 61.0 of 61.0 expected objects with an average confidence of 93.61% min:83.57% max:96.43% adjusted avg:93.61%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 86.16% min:86.16% max:86.16% adjusted avg:86.16%
+helicopter found 1.0 of 1.0 expected objects with an average confidence of 90.53% min:90.53% max:90.53% adjusted avg:90.53%
+plane found 1.0 of 1.0 expected objects with an average confidence of 68.07% min:68.07% max:68.07% adjusted avg:68.07%
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 1.0 of 1.0 expected objects with an average confidence of 88.43% min:88.43% max:88.43% adjusted avg:88.43%
+Found 1274.0 of 1278.0 expected objects in 592 image files
+
+Of 3644 tests
+ Ran:3644
+ Skipped:0
+ Passed:3633
+ Warnings:8
+ Failed:11
+
+Ran 3643 trainTest tests in 0:01:41.131741
+```
+
+Note I went to copy some images from train to test to ensure I had at least one of each and noticed a couple helicopters had been marked birds so I fixed those as well. Though it does not seem to effect the model I wanted it to be right but that meant I needed to revert and do that again to revert just the other changes.
+
+```
+For images in:train/ with min_confidence set to 50.00%
+fire found 83.0 of 86.0 expected objects with an average confidence of 82.69% min:54.64% max:92.35% adjusted avg:79.81%
+smoke found 489.0 of 486.0 expected objects with an average confidence of 90.04% min:50.10% max:96.47% adjusted avg:90.60%
+clouds found 482.0 of 498.0 expected objects with an average confidence of 88.81% min:50.39% max:97.15% adjusted avg:85.96%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 82.24% min:70.42% max:90.28% adjusted avg:82.24%
+helicopter found 18.0 of 17.0 expected objects with an average confidence of 86.87% min:51.57% max:93.09% adjusted avg:91.98%
+plane found 7.0 of 9.0 expected objects with an average confidence of 68.71% min:50.14% max:79.52% adjusted avg:53.44%
+bird found 3.0 of 4.0 expected objects with an average confidence of 65.78% min:57.40% max:73.88% adjusted avg:49.34%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 82.55% min:76.56% max:87.79% adjusted avg:82.55%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 43.0 of 44.0 expected objects with an average confidence of 82.80% min:54.64% max:92.35% adjusted avg:80.92%
+smoke found 54.0 of 55.0 expected objects with an average confidence of 88.95% min:58.07% max:94.92% adjusted avg:87.33%
+clouds found 63.0 of 62.0 expected objects with an average confidence of 93.47% min:82.15% max:96.28% adjusted avg:94.98%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 90.28% min:90.28% max:90.28% adjusted avg:90.28%
+helicopter found 1.0 of 1.0 expected objects with an average confidence of 90.85% min:90.85% max:90.85% adjusted avg:90.85%
+plane found 0.0 of 1.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0.00%
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 2.0 of 2.0 expected objects with an average confidence of 86.80% min:85.84% max:87.76% adjusted avg:86.80%
+Found 1261.0 of 1281.0 expected objects in 592 image files
+
+Of 3651 tests
+ Ran:3651
+ Skipped:0
+ Passed:3620
+ Warnings:11
+ Failed:31
+
+Ran 3650 trainTest tests in 0:01:42.733645
+```
+
+Despite restoring train, test, debug.pics and deepstack-trainer\train-runs\deepstack\fire plus both sets of cache files things seem to have gotten worse. So to double check I restored again without changes other than wiping deepstack-trainer\train-runs\deepstack\fire and things got even better.
+
+```
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 83.56% min:54.49% max:94.48% adjusted avg:83.56%
+smoke found 488.0 of 486.0 expected objects with an average confidence of 92.17% min:50.45% max:98.16% adjusted avg:92.55%
+clouds found 498.0 of 498.0 expected objects with an average confidence of 90.74% min:52.57% max:98.18% adjusted avg:90.74%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 81.23% min:71.15% max:90.40% adjusted avg:81.23%
+helicopter found 15.0 of 15.0 expected objects with an average confidence of 90.06% min:82.51% max:94.77% adjusted avg:90.06%
+plane found 8.0 of 9.0 expected objects with an average confidence of 77.85% min:68.55% max:88.46% adjusted avg:69.20%
+bird found 6.0 of 6.0 expected objects with an average confidence of 79.76% min:70.14% max:90.69% adjusted avg:79.76%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 83.67% min:77.95% max:87.32% adjusted avg:83.67%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 83.42% min:54.49% max:94.48% adjusted avg:83.42%
+smoke found 56.0 of 55.0 expected objects with an average confidence of 91.22% min:54.04% max:96.42% adjusted avg:92.88%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 96.00% min:87.89% max:97.85% adjusted avg:96.00%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 90.40% min:90.40% max:90.40% adjusted avg:90.40%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+Found 1275.0 of 1273.0 expected objects in 589 image files
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3625
+ Warnings:5
+ Failed:2
+
+Ran 3626 trainTest tests in 0:01:39.367666
+```
+
+Once more I edited the 2 helicopter image maps and reran to see the effect. 
+
+```
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0khu2xz94nj070165dkfirk_jpeg.rf.d511cbdb4c1162cf08d710561abef2b3.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['clouds', 'smoke', 'clouds'] in ck0kkgwvk9hhg0701edmbvr7r_jpeg.rf.72b0cbcbdd84a2f967e4d56a8a994552.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'clouds', 'smoke'] in ck0u98ba1xzpe0721rgjjjun5_jpeg.rf.c8cc83fd4689caf4aff86fee001b8a16.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'clouds', 'smoke'] in ck0ukkr2f8vml0848uyh1iw50_jpeg.rf.22c704f3f83a1947293534fb1cda1482.jpg
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV411.20220111_201302223.67.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:2 objects ['smoke', 'smoke'] in HV440.0859-1200.10_37_00_11.Still013.jpg
+Of 4 expected ['clouds', 'smoke', 'plane_night', 'fire'] found objects, found:3 objects ['plane_night', 'smoke', 'clouds'] in HV444.20211127_234941_1.00_05_07_0.Still011.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 85.0 of 86.0 expected objects with an average confidence of 83.90% min:57.57% max:93.49% adjusted avg:82.93%
+smoke found 490.0 of 486.0 expected objects with an average confidence of 93.60% min:50.64% max:98.21% adjusted avg:94.37%
+clouds found 497.0 of 498.0 expected objects with an average confidence of 91.60% min:50.61% max:98.14% adjusted avg:91.41%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 83.88% min:68.73% max:92.35% adjusted avg:83.88%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 92.38% min:84.25% max:95.18% adjusted avg:92.38%
+plane found 9.0 of 9.0 expected objects with an average confidence of 73.84% min:56.47% max:86.33% adjusted avg:73.84%
+bird found 5.0 of 5.0 expected objects with an average confidence of 80.03% min:66.45% max:86.01% adjusted avg:80.03%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 85.87% min:83.08% max:87.42% adjusted avg:85.87%
+
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV411.20220111_201302223.67.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['clouds'] in HV440.20211102_104104882.4.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 82.36% min:51.63% max:93.49% adjusted avg:82.36%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 92.18% min:66.32% max:96.94% adjusted avg:92.18%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 95.63% min:84.83% max:97.79% adjusted avg:95.63%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 92.35% min:92.35% max:92.35% adjusted avg:92.35%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3623
+ Warnings:6
+ Failed:4
+
+```
+
+And it got worse again! And for for fire which was not even in the images I edited maps for. Obviously the caches are altering the model each run even if nothing changes. To confirm this I ran again without changing anything and saw
+
+```
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0khu2xz94nj070165dkfirk_jpeg.rf.d511cbdb4c1162cf08d710561abef2b3.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['clouds', 'clouds', 'smoke'] in ck0lzyygqj00t0944qnwlwjf2_jpeg.rf.fbbbc2b4e6b9dd5b8242be555a897ed4.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 86.02% min:60.93% max:95.18% adjusted avg:86.02%
+smoke found 487.0 of 486.0 expected objects with an average confidence of 93.65% min:58.42% max:97.79% adjusted avg:93.84%
+clouds found 498.0 of 498.0 expected objects with an average confidence of 92.80% min:60.35% max:98.30% adjusted avg:92.80%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 83.92% min:70.03% max:91.22% adjusted avg:83.92%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 92.15% min:83.24% max:95.69% adjusted avg:92.15%
+plane found 9.0 of 9.0 expected objects with an average confidence of 80.43% min:74.06% max:86.44% adjusted avg:80.43%
+bird found 5.0 of 5.0 expected objects with an average confidence of 86.90% min:76.44% max:92.38% adjusted avg:86.90%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 87.40% min:84.43% max:91.12% adjusted avg:87.40%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 84.93% min:61.63% max:95.18% adjusted avg:84.93%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 92.65% min:75.77% max:97.33% adjusted avg:92.65%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 96.32% min:89.00% max:98.26% adjusted avg:96.32%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 91.22% min:91.22% max:91.22% adjusted avg:91.22%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3626
+ Warnings:3
+ Failed:1
+```
+
+Ran it again (with no changes) and it got WAY worse.
+
+```
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0kdgfrn7loi0944bc5njxd7_jpeg.rf.e77b9a3d458cca0a65c750a0e39b2036.jpg
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in ck0khu2xz94nj070165dkfirk_jpeg.rf.d511cbdb4c1162cf08d710561abef2b3.jpg
+Of 3 expected ['smoke', 'clouds', 'clouds'] found objects, found:2 objects ['smoke', 'clouds'] in ck0nd5toq009k0804lhknr6zt_jpeg.rf.7dbcdd37e0a5ddbbb3a5c9351577ae1f.jpg
+Of 2 expected ['smoke', 'smoke'] found objects, found:1 objects ['smoke'] in ck0uk75x5ysls0721e5a9j891_jpeg.rf.00d7fd8503e1e0e6a66294f3db79b346.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV418.0841-1105.10_48_04_06.Still026.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195451734.28.jpg
+Of 3 expected ['smoke', 'clouds', 'fire'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195505901.29.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in HV418.20220111_200446318.36.jpg
+Of 3 expected ['plane', 'plane', 'clouds'] found objects, found:2 objects ['plane', 'clouds'] in HV419.20200422_190631_1.00_00_13_12.Still005.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 83.0 of 86.0 expected objects with an average confidence of 82.05% min:51.74% max:92.98% adjusted avg:79.19%
+smoke found 487.0 of 486.0 expected objects with an average confidence of 93.13% min:51.24% max:97.71% adjusted avg:93.32%
+clouds found 495.0 of 498.0 expected objects with an average confidence of 91.58% min:58.68% max:98.03% adjusted avg:91.03%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 80.31% min:59.83% max:91.03% adjusted avg:80.31%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 91.77% min:85.21% max:94.40% adjusted avg:91.77%
+plane found 8.0 of 9.0 expected objects with an average confidence of 76.27% min:65.37% max:83.45% adjusted avg:67.79%
+bird found 5.0 of 5.0 expected objects with an average confidence of 78.36% min:66.55% max:90.29% adjusted avg:78.36%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 85.35% min:80.22% max:89.57% adjusted avg:85.35%
+
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195451734.28.jpg
+Of 3 expected ['smoke', 'clouds', 'fire'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195505901.29.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in HV418.20220111_200446318.36.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 41.0 of 44.0 expected objects with an average confidence of 81.26% min:51.74% max:92.98% adjusted avg:75.72%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 91.22% min:57.83% max:96.54% adjusted avg:91.22%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 95.88% min:87.90% max:97.98% adjusted avg:95.88%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 91.03% min:91.03% max:91.03% adjusted avg:91.03%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3616
+ Warnings:3
+ Failed:11
+```
+
+One more time just to see and it is better again but not as good as the 2nd run.
+
+```
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['clouds', 'clouds', 'smoke'] in ck0kmf5q58yik0944gdwwrqnt_jpeg.rf.acd14651f0f7c3762be88a81ee82e1a2.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:4 objects ['clouds', 'clouds', 'clouds', 'smoke'] in ck0nculry62mq0944n824zvzk_jpeg.rf.de8abeaa0043fe7af64f470b761f71ee.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['clouds', 'clouds', 'smoke'] in ck0nfobvt4msi07944oj7bzx6_jpeg.rf.75aeb95413f2c1471c857ff8b104fc1c.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['clouds', 'smoke', 'clouds'] in ck0t4rrmsnjuy0944xt22ilg4_jpeg.rf.a8491d83b504197be76828935e6ea28e.jpg
+Of 4 expected ['clouds', 'fire', 'fire', 'smoke'] found objects, found:3 objects ['fire', 'smoke', 'clouds'] in HV418.0841-1105.09_42_42_09.Still007.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195845897.33.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in HV418.20220111_200446318.36.jpg
+Of 2 expected ['clouds', 'plane'] found objects, found:3 objects ['plane', 'plane', 'clouds'] in HV419.20200422_190631_1.00_00_17_13.Still007.jpg
+Of 4 expected ['clouds', 'smoke', 'plane_night', 'fire'] found objects, found:3 objects ['plane_night', 'smoke', 'clouds'] in HV444.20211127_234941_1.00_05_07_0.Still011.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 82.0 of 86.0 expected objects with an average confidence of 83.63% min:58.37% max:95.75% adjusted avg:79.74%
+smoke found 486.0 of 486.0 expected objects with an average confidence of 93.39% min:58.63% max:98.02% adjusted avg:93.39%
+clouds found 503.0 of 498.0 expected objects with an average confidence of 91.75% min:50.04% max:98.47% adjusted avg:92.68%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 81.77% min:63.64% max:90.80% adjusted avg:81.77%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 92.79% min:85.69% max:95.66% adjusted avg:92.79%
+plane found 10.0 of 9.0 expected objects with an average confidence of 72.85% min:55.40% max:83.67% adjusted avg:80.95%
+bird found 5.0 of 5.0 expected objects with an average confidence of 75.74% min:55.56% max:88.42% adjusted avg:75.74%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 86.99% min:79.80% max:89.95% adjusted avg:86.99%
+
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['smoke', 'clouds'] in HV418.20220111_195845897.33.jpg
+Of 3 expected ['fire', 'smoke', 'clouds'] found objects, found:2 objects ['clouds', 'smoke'] in HV418.20220111_200446318.36.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV440.20211102_104104882.4.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 42.0 of 44.0 expected objects with an average confidence of 84.12% min:59.39% max:95.75% adjusted avg:80.30%
+smoke found 56.0 of 55.0 expected objects with an average confidence of 91.13% min:60.82% max:96.12% adjusted avg:92.79%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 96.57% min:86.75% max:98.12% adjusted avg:96.57%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 90.80% min:90.80% max:90.80% adjusted avg:90.80%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3621
+ Warnings:7
+ Failed:6
+```
+
+So even runs seem better. 
+### So what happens if I do one run of double the epochs after removing the caches?
+
+```
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['smoke'] in ck0kmf5q58yik0944gdwwrqnt_jpeg.rf.acd14651f0f7c3762be88a81ee82e1a2.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['smoke'] in ck0lxhudct3ac0a46446v80ie_jpeg.rf.e82cf40e85c95c941bb2f1e6b79fd863.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 87.80% min:53.71% max:95.74% adjusted avg:87.80%
+smoke found 486.0 of 486.0 expected objects with an average confidence of 95.43% min:82.82% max:98.73% adjusted avg:95.43%
+clouds found 496.0 of 498.0 expected objects with an average confidence of 94.93% min:53.38% max:98.66% adjusted avg:94.55%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 86.54% min:77.49% max:93.15% adjusted avg:86.54%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 94.44% min:90.44% max:96.97% adjusted avg:94.44%
+plane found 9.0 of 9.0 expected objects with an average confidence of 84.15% min:76.56% max:89.13% adjusted avg:84.15%
+bird found 5.0 of 5.0 expected objects with an average confidence of 84.57% min:77.94% max:91.59% adjusted avg:84.57%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 91.04% min:88.47% max:93.39% adjusted avg:91.04%
+
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV440.20211102_104104882.4.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 87.25% min:65.48% max:95.74% adjusted avg:87.25%
+smoke found 56.0 of 55.0 expected objects with an average confidence of 93.26% min:53.16% max:97.53% adjusted avg:94.95%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 97.31% min:83.82% max:98.59% adjusted avg:97.31%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 93.15% min:93.15% max:93.15% adjusted avg:93.15%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3625
+ Warnings:2
+ Failed:2
+ ```
+ 
+ ### This is kind of repeatable
+ 
+So I wiped the caches again and reran and got 
+
+```
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['smoke'] in ck0kmf5q58yik0944gdwwrqnt_jpeg.rf.acd14651f0f7c3762be88a81ee82e1a2.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 87.83% min:58.04% max:96.82% adjusted avg:87.83%
+smoke found 487.0 of 486.0 expected objects with an average confidence of 95.36% min:54.80% max:98.84% adjusted avg:95.56%
+clouds found 497.0 of 498.0 expected objects with an average confidence of 94.49% min:57.25% max:98.49% adjusted avg:94.30%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 86.81% min:77.06% max:94.71% adjusted avg:86.81%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 94.81% min:91.53% max:97.30% adjusted avg:94.81%
+plane found 9.0 of 9.0 expected objects with an average confidence of 80.03% min:64.91% max:87.77% adjusted avg:80.03%
+bird found 5.0 of 5.0 expected objects with an average confidence of 85.10% min:77.70% max:92.54% adjusted avg:85.10%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 90.61% min:86.66% max:92.29% adjusted avg:90.61%
+
+Of 3 expected ['fire', 'clouds', 'smoke'] found objects, found:2 objects ['fire', 'clouds'] in HV418.20220111_200015328.34.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 86.29% min:58.04% max:96.82% adjusted avg:86.29%
+smoke found 54.0 of 55.0 expected objects with an average confidence of 94.04% min:59.64% max:97.96% adjusted avg:92.33%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 97.06% min:86.15% max:98.14% adjusted avg:97.06%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 94.71% min:94.71% max:94.71% adjusted avg:94.71%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3625
+ Warnings:2
+ Failed:2
+```
+
+A third time I got 
+
+```
+Of 5 expected ['smoke', 'clouds', 'clouds', 'clouds', 'clouds'] found objects, found:6 objects ['clouds', 'clouds', 'clouds', 'clouds', 'clouds', 'smoke'] in ck0nfz8fe60yr0838az9x331y_jpeg.rf.152d851a0f20d6f573a9f6f250204a9c.jpg
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 88.09% min:57.16% max:97.06% adjusted avg:88.09%
+smoke found 487.0 of 486.0 expected objects with an average confidence of 95.08% min:54.83% max:98.42% adjusted avg:95.28%
+clouds found 499.0 of 498.0 expected objects with an average confidence of 94.53% min:50.25% max:98.67% adjusted avg:94.72%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 85.81% min:72.08% max:92.18% adjusted avg:85.81%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 94.29% min:89.15% max:97.07% adjusted avg:94.29%
+plane found 9.0 of 9.0 expected objects with an average confidence of 82.57% min:74.86% max:88.94% adjusted avg:82.57%
+bird found 5.0 of 5.0 expected objects with an average confidence of 86.15% min:77.37% max:91.23% adjusted avg:86.15%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 90.81% min:88.95% max:93.09% adjusted avg:90.81%
+
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV440.20211102_104104882.4.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 87.34% min:61.72% max:97.06% adjusted avg:87.34%
+smoke found 56.0 of 55.0 expected objects with an average confidence of 94.19% min:64.52% max:96.97% adjusted avg:95.90%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 97.37% min:88.89% max:98.47% adjusted avg:97.37%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 92.18% min:92.18% max:92.18% adjusted avg:92.18%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3627
+ Warnings:4
+ Failed:0
+```
+
+So 600 epochs and wiping caches helps but the random nature of the samples means it is still not repeatable.
+
+### So how about 3000 epochs and wiping caches?
+On my high powered video editing station 3000 epochs took about 6.5 hours which would be about 2 days on Google's Colab so this is only sort of practical on a high end PC but I had to see if it made a measurable diff So I tried it.
+
+```
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV411.20220111_201302223.67.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 82.32% min:55.18% max:91.34% adjusted avg:82.32%
+smoke found 56.0 of 55.0 expected objects with an average confidence of 90.96% min:64.37% max:95.31% adjusted avg:92.61%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 94.32% min:60.78% max:96.48% adjusted avg:94.32%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 88.09% min:88.09% max:88.09% adjusted avg:88.09%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['smoke'] in ck0kmf5q58yik0944gdwwrqnt_jpeg.rf.acd14651f0f7c3762be88a81ee82e1a2.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:1 objects ['smoke'] in ck0lxhudct3ac0a46446v80ie_jpeg.rf.e82cf40e85c95c941bb2f1e6b79fd863.jpg
+Of 2 expected ['smoke', 'clouds'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.00_44_51_01.Still003.jpg
+Of 4 expected ['fire', 'smoke', 'smoke', 'clouds'] found objects, found:5 objects ['smoke', 'smoke', 'fire', 'smoke', 'clouds'] in HV411.20220111_201302223.67.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 83.84% min:56.05% max:91.36% adjusted avg:83.84%
+smoke found 488.0 of 486.0 expected objects with an average confidence of 92.47% min:54.33% max:96.50% adjusted avg:92.85%
+clouds found 496.0 of 498.0 expected objects with an average confidence of 92.31% min:55.26% max:96.83% adjusted avg:91.94%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 81.24% min:72.36% max:88.09% adjusted avg:81.24%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 88.80% min:85.44% max:91.60% adjusted avg:88.80%
+plane found 9.0 of 9.0 expected objects with an average confidence of 72.55% min:63.45% max:80.17% adjusted avg:72.55%
+bird found 5.0 of 5.0 expected objects with an average confidence of 79.53% min:72.76% max:83.18% adjusted avg:79.53%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 83.54% min:77.53% max:86.02% adjusted avg:83.54%
+
+Of 3245 tests
+ Ran:3245
+ Skipped:0
+ Passed:3243
+ Warnings:2
+ Failed:2
+
+```
+
+Just to see if this made the process repeatable I ran with a wiped caches and 3000 epochs again and still got diff results though the best yet so I published it as v0.2
+
+```
+Of 2 expected ['clouds', 'smoke'] found objects, found:3 objects ['smoke', 'smoke', 'clouds'] in HV411.0900-1059.01_15_44_09.Still006.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 86.35% min:68.02% max:92.27% adjusted avg:86.35%
+smoke found 487.0 of 486.0 expected objects with an average confidence of 93.50% min:69.21% max:97.22% adjusted avg:93.69%
+clouds found 498.0 of 498.0 expected objects with an average confidence of 93.79% min:69.22% max:96.90% adjusted avg:93.79%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 81.63% min:68.68% max:88.45% adjusted avg:81.63%
+helicopter found 16.0 of 16.0 expected objects with an average confidence of 90.65% min:86.90% max:93.40% adjusted avg:90.65%
+plane found 9.0 of 9.0 expected objects with an average confidence of 76.91% min:69.00% max:83.26% adjusted avg:76.91%
+bird found 5.0 of 5.0 expected objects with an average confidence of 81.35% min:77.83% max:84.61% adjusted avg:81.35%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 85.57% min:81.97% max:88.26% adjusted avg:85.57%
+
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 85.31% min:63.50% max:92.06% adjusted avg:85.31%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 91.50% min:55.09% max:96.04% adjusted avg:91.50%
+clouds found 58.0 of 58.0 expected objects with an average confidence of 95.73% min:89.41% max:96.84% adjusted avg:95.73%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 88.45% min:88.45% max:88.45% adjusted avg:88.45%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+
+Of 3627 tests
+ Ran:3627
+ Skipped:0
+ Passed:3627
+ Warnings:2
+ Failed:0
+```
+
+Note the extra warn above is an image in test without a map.
+
+So I added the missing map and relabeled the helicopter marked as a bird. Then reran with 600 epochs and got 
+
+```
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 87.41% min:59.90% max:96.42% adjusted avg:87.41%
+smoke found 486.0 of 486.0 expected objects with an average confidence of 95.41% min:82.90% max:98.32% adjusted avg:95.41%
+clouds found 498.0 of 498.0 expected objects with an average confidence of 94.99% min:76.19% max:98.50% adjusted avg:94.99%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 87.84% min:76.21% max:94.06% adjusted avg:87.84%
+helicopter found 17.0 of 17.0 expected objects with an average confidence of 94.40% min:89.29% max:96.36% adjusted avg:94.40%
+plane found 9.0 of 9.0 expected objects with an average confidence of 80.72% min:72.27% max:85.90% adjusted avg:80.72%
+bird found 4.0 of 4.0 expected objects with an average confidence of 79.66% min:67.89% max:87.37% adjusted avg:79.66%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 90.66% min:87.33% max:93.83% adjusted avg:90.66%
+
+
+Of 3 expected ['fire', 'clouds', 'smoke'] found objects, found:2 objects ['fire', 'clouds'] in HV418.20220111_200015328.34.jpg
+Of 2 expected ['helicopter_night', 'clouds'] found objects, found:3 objects ['clouds', 'helicopter_night', 'clouds'] in HV444.20211127_234941_1.00_04_09_0.Still001.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 86.80% min:59.90% max:96.42% adjusted avg:86.80%
+smoke found 54.0 of 55.0 expected objects with an average confidence of 94.81% min:81.97% max:97.21% adjusted avg:93.08%
+clouds found 60.0 of 59.0 expected objects with an average confidence of 97.35% min:91.00% max:98.40% adjusted avg:99.00%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 94.06% min:94.06% max:94.06% adjusted avg:94.06%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 1.0 of 1.0 expected objects with an average confidence of 92.25% min:92.25% max:92.25% adjusted avg:92.25%
+
+Of 3633 tests
+ Ran:3633
+ Skipped:0
+ Passed:3632
+ Warnings:1
+ Failed:1
+
+```
+
+Which really does not look that bad for my use but a second try was even better. I checked it in as v0.3
+
+```
+Of 2 expected ['plane', 'clouds'] found objects, found:3 objects ['plane', 'plane', 'clouds'] in HV419.20200422_190631_1.00_00_11_07.Still002.jpg
+For images in:train/ with min_confidence set to 50.00%
+fire found 86.0 of 86.0 expected objects with an average confidence of 88.18% min:68.66% max:96.92% adjusted avg:88.18%
+smoke found 486.0 of 486.0 expected objects with an average confidence of 95.54% min:82.90% max:98.86% adjusted avg:95.54%
+clouds found 498.0 of 498.0 expected objects with an average confidence of 94.53% min:59.26% max:98.52% adjusted avg:94.53%
+plane_night found 7.0 of 7.0 expected objects with an average confidence of 86.99% min:77.73% max:92.76% adjusted avg:86.99%
+helicopter found 17.0 of 17.0 expected objects with an average confidence of 94.12% min:88.60% max:96.24% adjusted avg:94.12%
+plane found 10.0 of 9.0 expected objects with an average confidence of 79.16% min:51.25% max:88.13% adjusted avg:87.96%
+bird found 4.0 of 4.0 expected objects with an average confidence of 84.32% min:75.91% max:89.59% adjusted avg:84.32%
+helicopter_night found 8.0 of 8.0 expected objects with an average confidence of 90.29% min:84.03% max:93.76% adjusted avg:90.29%
+
+Of 2 expected ['helicopter_night', 'clouds'] found objects, found:3 objects ['clouds', 'helicopter_night', 'clouds'] in HV444.20211127_234941_1.00_04_09_0.Still001.jpg
+For images in:test/ with min_confidence set to 50.00%
+fire found 44.0 of 44.0 expected objects with an average confidence of 87.19% min:68.66% max:96.92% adjusted avg:87.19%
+smoke found 55.0 of 55.0 expected objects with an average confidence of 94.16% min:55.72% max:97.41% adjusted avg:94.16%
+clouds found 60.0 of 59.0 expected objects with an average confidence of 97.04% min:90.31% max:98.30% adjusted avg:98.69%
+plane_night found 1.0 of 1.0 expected objects with an average confidence of 92.76% min:92.76% max:92.76% adjusted avg:92.76%
+helicopter found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+plane found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+bird found 0.0 of 0.0 expected objects with an average confidence of 0 min:100.00% max:0.00% adjusted avg:0
+helicopter_night found 1.0 of 1.0 expected objects with an average confidence of 93.19% min:93.19% max:93.19% adjusted avg:93.19%
+
+Of 3633 tests
+ Ran:3633
+ Skipped:0
+ Passed:3633
+ Warnings:2
+ Failed:0
+```
+
 
 ## [FIRE Dataset](https://www.kaggle.com/phylake1337/fire-dataset)
 These looked possibly useful for fire detection from security cams.
@@ -839,21 +1453,43 @@ Note one image in "non-fire" is of a fire. Most are forest shots. Many with peop
 
 ![sample of people images](fire-dataset.people.png)
 
+In the end I decided I might use the people shots in another model but there seemed little to gain from including any in my fire training set.
+
 # Lessons learned
 ## Pick training images carefully.
-You want images that closely match what you expect to detect. Both objects and views of them.
-Be mindful of things my not care about that might be seen. They will probably cause false positives unless you train for them as well.
+ - You want images that closely match what you expect to detect. Both objects and views of them.
+ - Be mindful of things you might not care about that might be seen. They will probably cause false positives unless you train for them as well.
+ - Try to avoid nightvision images unless nightvision detection is your primary goal.
+
+## Pick testing images carefully as well.
+Each epoch gets tested against your test images so they ought to be:
+ - All or mostly images from the cams you intend to use the model with.
+ - Have at least one good image with a fullly visible, full color object in view.
+ - Have at least one "edge case" (an image that is about as bad as you would except as passing). This may mean partly covered and or blurry.
+ - If multiple angles are expected to be detected then at least a sample of some of those should be included.
+ - Being able to detect type of dog, for instance, is nice but requires more images than just training with all of them for dog and may increase with false postives for dogs being seen as non dogs or non dogs seen as a dog breed.
+
+## When updating your model with new classes be sure to update your trained maps
+For instance trying to seperate cars from vans by labeling new images correctly, make sure any car labels in your previous set are labeled correctly.
+
+**[trainTest](https://github.com/avatar42/deepstack/blob/main/trainTest.py)** will catch many of these and show them in **[debugPath](https://github.com/avatar42/deepstack/blob/main/config.py)** but there is not guarentee it will see them all. In the example above a few helicopters were mislabeled and I only caught them when I noticed they were listed in **[debugPath](https://github.com/avatar42/deepstack/blob/main/config.py)**\bird.lst.txt.
 
 ## Backup between tweak attempts
 Before making changes and doing another train and test backup up your train and test folders as well as the model pt, train.cache and test.cache files. Even reversing your changes might not get you back to where you were. See [Revert to backup](#Revert-to-backup) above.
 
+## Training runs against cache files if they exist
+Rerunning training will get you different test results. See [Add more images from your cameras regularly](#Add-more-images-from-your-cameras-regularly) above for an example of how this can complicate fine tuning your model.
 
+Also it seems path stored in them are relative to the cache. For example I generally work in my deepstack folder. If I try and train passing the ../RMRR.fire folder it will read the cache files in RMRR.fire but look for files in the deepstack/train folder where it was originally trained from.
 
+## 300 epochs is not enough for a repeatable process.
+See [So how about 3000 epochs and wiping caches?](#So-how-about-3000-epochs-and-wiping-caches) above.
 
+Even 3000 is not enough for a repeatable process with my 533 training and 57 test images. 600 does not look too bad for a compromise but I would still suggest running training and test at least twice, saving backups inbetween and then keeping the best of the runs.
 
+## Class names should be all lower case.
+Even if capitalized in the classes.txt file DeepStack will return them as all lowercase which might cause a disconnect with some tools that do not do a case ignore compare. Best to just keep them all lowercase.
 
-
-
-
-
+## You do not need to label every object.
+When verifing the quickLabel labeled filed it is often more important to fix labels than to add unlabeled objects. If you do not have a half way decent model to start with you will have a lot of mislabeled and not labeled objects. For a first training path it might save time to fix, train, fix and retrain than to try and get it right in one fix and train. **[trainTest](https://github.com/avatar42/deepstack/blob/main/trainTest.py)** will create suggested mapping files for any image maps that do not contain the objects, more, less or diff as expected. The only exceptions to this would be object for which a class ID has not been created or only a few examples exist. Run **python [chkClasses.py](https://github.com/avatar42/deepstack/blob/main/chkClasses.py)** to check only the classes you want are used in the **[labeled](https://github.com/avatar42/deepstack/blob/main/config.py)** folder map files.
 
