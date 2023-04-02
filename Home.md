@@ -7,6 +7,10 @@ Note I have moved the training data and sample model to [its own repo](https://g
 # [Convert and Merge example](https://github.com/avatar42/deepstack/wiki/ConvertAndMerge)
 Example of the thought process in selecting images from your cameras and merging with datasets from the web.
 
+# Integrations
+
+# [Toot Alerts](https://github.com/avatar42/deepstack/wiki/Toot-Alert)
+
 # Utils
 
 ## [chkClasses.py](https://github.com/avatar42/deepstack/blob/main/chkClasses.py)
