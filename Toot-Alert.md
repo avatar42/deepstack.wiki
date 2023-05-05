@@ -13,6 +13,10 @@
 * pip install requests
 * pip install [toot](https://github.com/ihabunek/toot)
 
+## Config
+* [Edit Alert path in tootAlert.bat if needed](https://github.com/avatar42/deepstack/blob/main/tootAlert.bat)
+* Create classes.txt file with the classes (seen critters) you want to toot pics of. **Note one name per line.**
+
 ## Setup toot
 [toot login --instance botsin.space (change to your host)](https://toot.bezdomni.net/advanced.html)
 
